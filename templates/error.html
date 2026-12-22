@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — {{ heading }} | {{ project.brand_name }}{% endblock %}
+
+{% block content %}
+  <div class="empty-feed-card" style="max-width:680px;margin:32px auto;padding:48px 28px;">
+    <div style="font-family:var(--font-serif);font-size:3rem;font-weight:700;color:var(--navy-900);line-height:1;">{{ code }}</div>
+    <h1 style="font-family:var(--font-serif);font-size:1.55rem;color:var(--navy-900);margin:10px 0 8px;">{{ heading }}</h1>
+    <p style="color:var(--ink-500);margin:0 0 22px;">{{ message }}</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">Return to Homepage</a>
+      <a href="{{ url_for('verify_page') }}" class="btn btn-purple btn-sm">Open AI Detection</a>
+      <a href="{{ url_for('sources_page') }}" class="btn btn-outline btn-sm">News Sources</a>
+    </div>
+  </div>
+{% endblock %}

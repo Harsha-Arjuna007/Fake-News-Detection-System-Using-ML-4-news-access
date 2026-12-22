@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}News Sources &amp; Fact-Checkers — {{ project.brand_name }}{% endblock %}
+
+{% block content %}
+  <div class="section-header">
+    <h1 class="section-title">
+      <span class="section-accent"></span>
+      <span>News Sources &amp; Verification Directory</span>
+    </h1>
+    <button type="button" class="btn btn-outline btn-sm" data-refresh-feeds data-lang="{{ portal_lang }}">Refresh {{ languages[portal_lang].name }} Feeds</button>
+  </div>
+
+  <p style="margin:0 0 18px;color:var(--ink-700);max-width:860px;font-size:0.94rem;">
+    <strong>{{ project.brand_name }}</strong> accesses and verifies news <strong>strictly from these 4 authorized sources only:</strong>
+    <strong>Sakshi (Telugu)</strong>, <strong>TV9 Telugu (Telugu)</strong>, <strong>BBC News (English)</strong>, and <strong>India TV Hindi (Hindi)</strong>.
+    Any news from outside these 4 sources is flagged as <strong>FAKE NEWS</strong>.
+  </p>
+
+  <!-- Live Feed Summary KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Configured RSS Feeds</div>
+      <div class="kpi-value">{{ summary.total }}</div>
+      <div class="kpi-sub">English, Hindi &amp; Telugu editions</div>
+    </div>
+    <div class="kpi-card real">
+      <div class="kpi-label">Online Feeds</div>
+      <div class="kpi-value">{{ summary.online }}</div>
+      <div class="kpi-sub">Responding with live news entries</div>
+    </div>
+    <div class="kpi-card fake">
+      <div class="kpi-label">Offline / Pending</div>
+      <div class="kpi-value">{{ summary.offline + summary.pending }}</div>
+      <div class="kpi-sub">{{ summary.offline }} offline · {{ summary.pending }} not fetched yet</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Cached Live Articles</div>
+      <div class="kpi-value">{{ summary.cached_articles }}</div>
+      <div class="kpi-sub">Available for reading &amp; search</div>
+    </div>
+  </div>
+
+  <!-- Live RSS Feed Directory -->
+  <section class="panel-card">
+    <div class="panel-head">
+      <h2>Live RSS Feed Directory</h2>
+      <div class="filter-pills">
+        <a href="{{ url_for('sources_page', edition='all') }}" class="filter-pill {% if filter_lang == 'all' %}active{% endif %}">All Editions</a>
+        <a href="{{ url_for('sources_page', edition='en') }}" class="filter-pill {% if filter_lang == 'en' %}active{% endif %}">English</a>
+        <a href="{{ url_for('sources_page', edition='hi') }}" class="filter-pill {% if filter_lang == 'hi' %}active{% endif %}">हिन्दी (Hindi)</a>
+        <a href="{{ url_for('sources_page', edition='te') }}" class="filter-pill {% if filter_lang == 'te' %}active{% endif %}">తెలుగు (Telugu)</a>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Publisher Feed</th>
+            <th>Edition</th>
+            <th>Section</th>
+            <th>Status</th>
+            <th>Articles</th>
+            <th>Latency</th>
+            <th>Last Checked</th>
+            <th>Publisher</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in feeds %}
+          <tr>
+            <td>
+              <strong>{{ f.name }}</strong>
+              {% if f.error_message and f.status != 'online' %}
+              <div style="font-size:0.74rem;color:#64748b;">{{ f.error_message }}</div>
+              {% endif %}
+            </td>
+            <td>{{ f.language | upper }}</td>
+            <td>
+              <a href="{{ url_for('category_page', slug=f.category) }}" style="color:#1a56db;font-weight:600;">
+                {{ f.category | capitalize }}
+              </a>
+            </td>
+            <td><span class="status-pill {{ f.status }}">{{ f.status }}</span></td>
+            <td>{{ f.article_count }}</td>
+            <td>{{ f.latency_ms }} ms</td>
+            <td style="font-size:0.78rem;white-space:nowrap;">{{ f.last_checked }}</td>
+            <td>
+              {% if f.homepage %}
+              <a href="{{ f.homepage }}" target="_blank" rel="noopener noreferrer" style="color:#1a56db;font-weight:600;white-space:nowrap;">Visit ↗</a>
+              {% else %}
+              —
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Independent Fact-Checking Partners (Reference Links) -->
+  <section class="panel-card">
+    <div class="panel-head">
+      <h2>Independent Fact-Checking Organizations</h2>
+    </div>
+    <p style="font-size:0.86rem;color:#475569;margin-top:0;">
+      Our AI News Detection reports generate contextual search links directly to these recognized verification units so readers can examine independent human fact-checking evidence.
+    </p>
+    <div class="factcheck-grid">
+      {% for fc in fact_checkers %}
+      <a class="factcheck-link" href="{{ fc.url }}" target="_blank" rel="noopener noreferrer">
+        <div class="factcheck-name">{{ fc.name }} ↗</div>
+        <div class="factcheck-region">{{ fc.region }}</div>
+        <div class="factcheck-desc">{{ fc.desc }}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Curated Recognized Domains -->
+  <section class="panel-card">
+    <div class="panel-head">
+      <h2>Recognized Editorial &amp; Official Domains ({{ trusted_domains | length }})</h2>
+    </div>
+    <p style="font-size:0.85rem;color:#475569;margin-top:0;">
+      Used as one transparent credibility signal when a reader submits a news URL in <strong>AI Detection</strong>.
+    </p>
+    <div class="domain-chips-grid">
+      {% for domain, name in trusted_domains %}
+      <div class="domain-chip-card">
+        <div class="domain-chip-name">{{ name }}</div>
+        <div class="domain-chip-host">{{ domain }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

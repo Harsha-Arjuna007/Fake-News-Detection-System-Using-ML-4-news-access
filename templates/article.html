@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{% if article %}{{ article.title }}{% else %}Article Not Found{% endif %} — {{ project.brand_name }}{% endblock %}
+
+{% block content %}
+  {% if not article %}
+  <div class="empty-feed-card" style="padding:52px 24px;">
+    <h3>Article Not Found in Live Cache</h3>
+    <p>This story may have rotated out of the RSS cache. Return to the homepage to view current headlines.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">Back to Homepage</a>
+  </div>
+  {% else %}
+  {% set fb = url_for('static', filename='img/placeholders/' ~ article.category ~ '.svg') %}
+  <div class="article-layout">
+    <article class="article-paper">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <a href="{{ url_for('category_page', slug=article.category) }}" class="cat-badge cat-{{ article.category }}">
+          {{ category_map[article.category].label if article.category in category_map else article.category }}
+        </a>
+        <span style="font-size:0.82rem;color:#64748b;">
+          Published by <strong style="color:#0c1e35;">{{ article.source_name }}</strong> · {{ article.published_at }}
+        </span>
+      </div>
+
+      <h1 class="article-reader-title">{{ article.title }}</h1>
+
+      <img src="{{ article.image_url or fb }}" data-fallback="{{ fb }}" alt="{{ article.title }}" class="article-reader-img">
+
+      <div class="article-reader-body">
+        {% if article.summary %}
+        <p>{{ article.summary }}</p>
+        {% else %}
+        <p>The publisher RSS feed provided the headline without an extended excerpt. Read the complete report on the original publisher's website below.</p>
+        {% endif %}
+      </div>
+
+      <div style="margin-top:24px;padding-top:18px;border-top:1px solid #e2e8f0;display:flex;gap:12px;flex-wrap:wrap;">
+        <a href="{{ article.link }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+          Read Full Report at {{ article.source_name }} ↗
+        </a>
+        <a href="{{ url_for('verify_page', url=article.link, title=article.title) }}" class="btn btn-purple">
+          Verify This Article with AI
+        </a>
+        <a href="https://translate.google.com/?sl={{ article.language }}&tl=en&u={{ article.link | urlencode }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+          Translate via Google
+        </a>
+      </div>
+
+      <p style="margin-top:16px;font-size:0.78rem;color:#64748b;">
+        Editorial Attribution: Headline, summary excerpt, and photograph (when supplied) originate directly from the publisher's public RSS feed ({{ article.source_domain }}).
+      </p>
+    </article>
+
+    <aside>
+      <div class="trending-panel">
+        <div class="trending-header">
+          <h2>More from {{ category_map[article.category].label if article.category in category_map else article.category }}</h2>
+        </div>
+        {% if related %}
+        <ul class="trending-list">
+          {% for rel in related %}
+          <li class="trending-item">
+            <div class="trend-content">
+              <h3><a href="{{ url_for('article_detail', article_id=rel.id) }}">{{ rel.title }}</a></h3>
+              <div class="trend-meta">{{ rel.source_name }} · {{ rel.published_at }}</div>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p style="font-size:0.84rem;color:#64748b;">No other stories cached in this section yet.</p>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,45 @@
+# Render Blueprint for The Bharat (Python + ML + PostgreSQL)
+# Docs: https://render.com/docs/blueprint-spec
+# IMPORTANT: Free web services sleep after 15 minutes of inactivity (~30-60s cold start),
+# and Render Free PostgreSQL databases expire after 30 days. See DEPLOYMENT.md for details.
+
+databases:
+  - name: the-bharat-db
+    databaseName: TheBharat
+    user: TheBharat_user
+    plan: free
+
+services:
+  - type: web
+    name: the-bharat
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120 --access-logfile - --error-logfile -"
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.16
+      - key: FLASK_ENV
+        value: production
+      - key: FLASK_DEBUG
+        value: "False"
+      - key: TRUST_PROXY
+        value: "True"
+      - key: SESSION_COOKIE_SECURE
+        value: "True"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: the-bharat-db
+          property: connectionString
+      # Set your strong admin password in the Render Dashboard after deploying!
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Optional: set to your exact public HTTPS URL (e.g. https://the-bharat.onrender.com)
+      - key: SITE_URL
+        sync: false

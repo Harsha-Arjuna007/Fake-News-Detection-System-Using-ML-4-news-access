@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Official MCA Project — {{ project.title }}{% endblock %}
+
+{% block extra_head %}
+  {% if metrics %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <!-- Project Header Card -->
+  <section class="project-band" style="margin-bottom:24px;">
+    <span class="verify-kicker">MCA Capstone Project Documentation</span>
+    <h1 style="margin:6px 0 8px;font-family:var(--font-serif);font-size:clamp(1.6rem,2.6vw,2.15rem);color:var(--navy-900);">
+      {{ project.title }}
+    </h1>
+    <p style="margin:0 0 18px;color:var(--ink-700);max-width:820px;">
+      An integrated editorial news portal and automated Machine Learning news verification system built
+      to help readers inspect suspicious claims, review source credibility, and compare classification
+      models using authentic, reproducible metrics.
+    </p>
+
+    <div class="project-meta-grid">
+      <div class="meta-box">
+        <div class="meta-label">Project Title</div>
+        <div class="meta-value">{{ project.title }}</div>
+      </div>
+      <div class="meta-box">
+        <div class="meta-label">Domain</div>
+        <div class="meta-value">{{ project.domain }}</div>
+      </div>
+      <div class="meta-box">
+        <div class="meta-label">Objective</div>
+        <div class="meta-value">{{ project.objective }}</div>
+      </div>
+      <div class="meta-box">
+        <div class="meta-label">Technologies</div>
+        <div class="meta-value">{{ project.technologies | join(', ') }}</div>
+      </div>
+    </div>
+
+    <div class="features-grid-4">
+      {% for feat in project.features %}
+      <div class="feature-card">
+        <div class="feature-num">{{ feat.number }}</div>
+        <h3>{{ feat.title }}</h3>
+        <p>{{ feat.description }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- System Architecture Flow -->
+  <section class="panel-card">
+    <div class="panel-head">
+      <h2>System Architecture &amp; Pipeline</h2>
+    </div>
+    <div class="arch-flow">
+      <div class="arch-step">
+        <strong>1. Input Acquisition</strong>
+        <span>Pasted article text, public URL extraction (SSRF-safe), or live RSS news feed item.</span>
+      </div>
+      <div class="arch-step">
+        <strong>2. Text Preprocessing</strong>
+        <span>HTML stripping, URL removal, lowercasing, script-aware tokenization &amp; stopword filtering.</span>
+      </div>
+      <div class="arch-step ml">
+        <strong>3. Feature Extraction</strong>
+        <span>TF-IDF vectorization (unigrams + bigrams, sublinear term frequency scaling).</span>
+      </div>
+      <div class="arch-step ml">
+        <strong>4. ML Classification</strong>
+        <span>Best calibrated scikit-learn model combined with linguistic &amp; domain credibility signals.</span>
+      </div>
+      <div class="arch-step">
+        <strong>5. Verification Report</strong>
+        <span>REAL/FAKE verdict, confidence, summary, key points, flagged claims &amp; fact-check links.</span>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <h3 style="font-size:0.95rem;color:var(--navy-900);margin:0 0 8px;">Core Technical Stack</h3>
+      <ul class="bullet-list">
+        {% for item in project.stack_details %}
+        <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Accuracy Comparison of Models (Real Data Only) -->
+  <section id="model-comparison" class="panel-card">
+    <div class="panel-head">
+      <h2>Accuracy Comparison of Models</h2>
+      {% if metrics %}
+      <span class="status-pill online">Dataset: {{ metrics.dataset_name }}</span>
+      {% else %}
+      <span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Pending Dataset</span>
+      {% endif %}
+    </div>
+
+    {% if metrics %}
+      <p style="font-size:0.86rem;color:#475569;margin-top:0;">
+        Genuine hold-out test results generated on <strong>{{ metrics.generated_at }}</strong>
+        ({{ "{:,}".format(metrics.total_samples) }} articles • {{ "{:,}".format(metrics.train_samples) }} train / {{ "{:,}".format(metrics.test_samples) }} test •
+        {{ "{:,}".format(metrics.class_distribution.fake) }} FAKE, {{ "{:,}".format(metrics.class_distribution.real) }} REAL).
+        Best model by F1 score: <strong>{{ metrics.best_model }}</strong>.
+      </p>
+
+      <div class="chart-box" style="margin-bottom:22px;">
+        <canvas id="modelComparisonChart"></canvas>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Accuracy</th>
+              <th>Precision</th>
+              <th>Recall</th>
+              <th>F1 Score</th>
+              <th>ROC-AUC</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in metrics.models %}
+            <tr>
+              <td>
+                <strong>{{ m.name }}</strong>
+                {% if m.name == metrics.best_model %}
+                <span class="status-pill online" style="margin-left:6px;">Best</span>
+                {% endif %}
+              </td>
+              <td>{{ m.accuracy }}%</td>
+              <td>{{ m.precision }}%</td>
+              <td>{{ m.recall }}%</td>
+              <td><strong>{{ m.f1_score }}%</strong></td>
+              <td>{{ m.roc_auc ~ '%' if m.roc_auc is not none else 'N/A' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <script type="application/json" id="realMetricsJson">{{ metrics | tojson }}</script>
+    {% else %}
+      <p style="font-size:0.9rem;color:#475569;margin-top:0;">
+        This module benchmarks five scikit-learn classifiers on a real labeled news dataset using TF-IDF vectorization (unigrams &amp; bigrams) and an 80/20 stratified train/test split. Live accuracy charts and confusion matrices appear here automatically after training.
+      </p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Configured Classifier</th><th>Algorithm Family</th><th>Evaluation Metrics</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Logistic Regression</strong></td><td>Linear Probabilistic</td><td>Accuracy, Precision, Recall, F1, ROC-AUC</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+            <tr><td><strong>Passive Aggressive Classifier</strong></td><td>Online Large-Margin (PA-I)</td><td>Accuracy, Precision, Recall, F1, ROC-AUC</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+            <tr><td><strong>Linear SVM</strong></td><td>Support Vector Machine</td><td>Accuracy, Precision, Recall, F1, ROC-AUC</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+            <tr><td><strong>Multinomial Naive Bayes</strong></td><td>Probabilistic Text Model</td><td>Accuracy, Precision, Recall, F1, ROC-AUC</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+            <tr><td><strong>Random Forest</strong></td><td>Ensemble Decision Trees</td><td>Accuracy, Precision, Recall, F1, ROC-AUC</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Interactive NLP Preprocessing Pipeline Demo -->
+  <section id="nlp-inspector" class="panel-card">
+    <div class="panel-head">
+      <h2>Interactive Text Preprocessing Inspector</h2>
+    </div>
+    <p style="font-size:0.84rem;color:#64748b;margin:-6px 0 12px;">
+      Pick <strong>English</strong>, <strong>Hindi (हिन्दी)</strong>, or <strong>Telugu (తెలుగు)</strong> below (or paste your own article text) to inspect all 5 preprocessing stages live.
+    </p>
+    <form id="nlpInspectorForm" style="margin-bottom:16px;">
+      <div class="form-grid-row">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Sample Text (English, Hindi, or Telugu)</label>
+          <textarea name="sample_text" class="form-control" style="min-height:92px;">According to the Reserve Bank of India (RBI), digital payment volumes recorded steady growth across urban and semi-urban centres during the fiscal year. More details: https://rbi.org.in</textarea>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Language Mode</label>
+          <select name="sample_lang" class="form-control" style="margin-bottom:10px;">
+            <option value="auto">Auto Detect</option>
+            <option value="en">English</option>
+            <option value="hi">Hindi (हिन्दी)</option>
+            <option value="te">Telugu (తెలుగు)</option>
+          </select>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Run Preprocessing</button>
+        </div>
+      </div>
+    </form>
+
+    <div id="nlpInspectorResult">
+      {% for step in sample_nlp.steps %}
+      <div class="nlp-step-item">
+        <div class="nlp-step-stage">{{ step.stage }}{% if step.removed_count is defined %} ({{ step.removed_count }} stopwords removed){% endif %}</div>
+        <div class="nlp-step-out">{{ step.output }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

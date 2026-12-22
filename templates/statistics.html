@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}Statistics &amp; Model Accuracy — {{ project.brand_name }}{% endblock %}
+
+{% block extra_head %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="section-header">
+    <h1 class="section-title">
+      <span class="section-accent purple"></span>
+      <span>Verification Statistics &amp; Model Performance</span>
+    </h1>
+    <a href="{{ url_for('verify_page') }}" class="btn btn-purple btn-sm">Run AI Detection →</a>
+  </div>
+
+  <p style="margin:0 0 18px;color:var(--ink-700);max-width:860px;font-size:0.93rem;">
+    All numbers on this page are computed live from the portal's SQLite verification database and real
+    <code>models/metrics.json</code> benchmark output. <strong>No invented accuracy or usage statistics are displayed.</strong>
+  </p>
+
+  <!-- Real KPI Overview -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Articles Verified</div>
+      <div class="kpi-value">{{ stats.total }}</div>
+      <div class="kpi-sub">{{ stats.text_checks }} pasted text · {{ stats.url_checks }} URL checks</div>
+    </div>
+    <div class="kpi-card real">
+      <div class="kpi-label">Predicted REAL NEWS</div>
+      <div class="kpi-value">{{ stats.real }}</div>
+      <div class="kpi-sub">
+        {% if stats.total > 0 %}{{ ((stats.real / stats.total) * 100) | round(1) }}% of logged checks{% else %}No checks logged yet{% endif %}
+      </div>
+    </div>
+    <div class="kpi-card fake">
+      <div class="kpi-label">Predicted FAKE NEWS</div>
+      <div class="kpi-value">{{ stats.fake }}</div>
+      <div class="kpi-sub">
+        {% if stats.total > 0 %}{{ ((stats.fake / stats.total) * 100) | round(1) }}% of logged checks{% else %}No checks logged yet{% endif %}
+      </div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Live RSS Feeds Online</div>
+      <div class="kpi-value">{{ feed_summary.online }}/{{ feed_summary.total }}</div>
+      <div class="kpi-sub">{{ cached_count }} live articles in cache</div>
+    </div>
+  </div>
+
+  <!-- Live Verification Charts -->
+  <div class="stats-charts-grid">
+    <section class="panel-card" style="margin-bottom:0;">
+      <div class="panel-head">
+        <h2>REAL NEWS vs FAKE NEWS Breakdown</h2>
+      </div>
+      {% if stats.total > 0 %}
+      <div class="chart-box">
+        <canvas id="verdictChart"></canvas>
+      </div>
+      {% else %}
+      <div class="empty-feed-card">
+        <h3>No Verification Checks Recorded Yet</h3>
+        <p>Submit a news article or URL in <strong>AI Detection</strong> to populate this real distribution chart.</p>
+        <a href="{{ url_for('verify_page') }}" class="btn btn-purple btn-sm">Check Your First Article</a>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="panel-card" style="margin-bottom:0;">
+      <div class="panel-head">
+        <h2>Verifications by Language</h2>
+      </div>
+      {% if stats.total > 0 %}
+      <div class="chart-box">
+        <canvas id="languageChart"></canvas>
+      </div>
+      {% else %}
+      <div class="empty-feed-card">
+        <h3>Awaiting Multilingual Checks</h3>
+        <p>Checks in English, हिन्दी (Hindi), and తెలుగు (Telugu) will appear here automatically.</p>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Live News Feed Coverage by Category -->
+  <section class="panel-card">
+    <div class="panel-head">
+      <h2>Live Article Coverage — {{ languages[current_lang].name }} Edition</h2>
+      <a href="{{ url_for('sources_page') }}" class="section-more">Inspect All RSS Sources →</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>News Section</th><th>Cached Live Articles</th><th>Coverage Bar</th><th>Browse</th></tr>
+        </thead>
+        <tbody>
+          {% set max_cat = (category_counts | map(attribute='count') | max) if category_counts else 1 %}
+          {% set safe_max = max_cat if max_cat > 0 else 1 %}
+          {% for c in category_counts %}
+          <tr>
+            <td><strong>{{ c.label }}</strong></td>
+            <td>{{ c.count }}</td>
+            <td style="width:45%;">
+              <div class="meter-track" style="margin-bottom:0;">
+                <div class="meter-fill" style="width:{{ ((c.count / safe_max) * 100) | round(0) }}%;background:{{ c.color }};"></div>
+              </div>
+            </td>
+            <td><a href="{{ url_for('category_page', slug=c.slug) }}" style="color:#1a56db;font-weight:600;">Open →</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Real ML Model Accuracy Comparison -->
+  <section id="model-comparison" class="panel-card">
+    <div class="panel-head">
+      <h2>Accuracy Comparison of ML Models</h2>
+      {% if metrics %}
+      <span class="status-pill online">Best: {{ metrics.best_model }}</span>
+      {% else %}
+      <span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Pending Dataset</span>
+      {% endif %}
+    </div>
+
+    {% if metrics %}
+      <p style="font-size:0.86rem;color:#475569;margin-top:0;">
+        Authentic test-set metrics generated from <strong>{{ metrics.dataset_name }}</strong> on {{ metrics.generated_at }}
+        ({{ "{:,}".format(metrics.total_samples) }} articles).
+      </p>
+      <div class="chart-box" style="margin-bottom:20px;">
+        <canvas id="modelComparisonChart"></canvas>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 Score</th><th>ROC-AUC</th></tr>
+          </thead>
+          <tbody>
+            {% for m in metrics.models %}
+            <tr>
+              <td><strong>{{ m.name }}</strong> {% if m.name == metrics.best_model %}<span class="status-pill online">Best</span>{% endif %}</td>
+              <td>{{ m.accuracy }}%</td>
+              <td>{{ m.precision }}%</td>
+              <td>{{ m.recall }}%</td>
+              <td><strong>{{ m.f1_score }}%</strong></td>
+              <td>{{ m.roc_auc ~ '%' if m.roc_auc is not none else 'N/A' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <script type="application/json" id="realMetricsJson">{{ metrics | tojson }}</script>
+    {% else %}
+      <p style="font-size:0.9rem;color:#475569;margin-top:0;">
+        Five supervised Machine Learning classifiers are configured and benchmarked using an 80/20 stratified hold-out split with TF-IDF n-gram features. Real accuracy charts appear here automatically once trained on a labeled dataset (e.g., Kaggle/ISOT).
+      </p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Configured Classifier</th><th>Algorithm Family</th><th>Evaluation Metrics</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Logistic Regression</strong></td><td>Linear Probabilistic</td><td>Accuracy, Precision, Recall, F1, ROC-AUC</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+            <tr><td><strong>Passive Aggressive Classifier</strong></td><td>Online Large-Margin (PA-I)</td><td>Accuracy, Precision, Recall, F1, ROC-AUC</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+            <tr><td><strong>Linear SVM</strong></td><td>Support Vector Machine</td><td>Accuracy, Precision, Recall, F1, ROC-AUC</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+            <tr><td><strong>Multinomial Naive Bayes</strong></td><td>Probabilistic Text Model</td><td>Accuracy, Precision, Recall, F1, ROC-AUC</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+            <tr><td><strong>Random Forest</strong></td><td>Ensemble Decision Trees</td><td>Accuracy, Precision, Recall, F1, ROC-AUC</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Recent Verification Activity -->
+  <section class="panel-card">
+    <div class="panel-head">
+      <h2>Recent Verification Activity</h2>
+      <a href="{{ url_for('verify_page') }}" class="section-more">Check Another Article →</a>
+    </div>
+    {% if recent_checks %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>#</th><th>Article Title</th><th>Language</th><th>Verdict</th><th>Checked At</th></tr>
+        </thead>
+        <tbody>
+          {% for row in recent_checks %}
+          <tr>
+            <td>{{ row.id }}</td>
+            <td>{{ row.title or 'Untitled article' }}</td>
+            <td>{{ row.language | upper }}</td>
+            <td>
+              <span class="status-pill {{ row.verdict | lower }}">
+                {{ 'REAL NEWS' if row.verdict == 'REAL' else 'FAKE NEWS' }}
+              </span>
+            </td>
+            <td style="white-space:nowrap;">{{ row.created_at }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="font-size:0.88rem;color:#64748b;margin:0;">No verification records yet.</p>
+    {% endif %}
+  </section>
+
+  <script type="application/json" id="portalStatsJson">{{ {
+    "real": stats.real,
+    "fake": stats.fake,
+    "lang": lang_counts
+  } | tojson }}</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/stats.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Admin Login — {{ project.brand_name }}{% endblock %}
+
+{% block content %}
+  <div class="auth-wrap">
+    <span class="verify-kicker">Editorial &amp; ML Console</span>
+    <h1 style="margin:6px 0 6px;font-family:var(--font-serif);font-size:1.65rem;color:var(--navy-900);">Admin Login</h1>
+    <p style="margin:0 0 18px;font-size:0.86rem;color:var(--ink-500);">
+      Sign in to inspect verification logs, monitor live RSS feed health, and view real ML model evaluation metrics.
+    </p>
+
+    {% if error %}
+    <div class="notice-banner error" style="margin-bottom:14px;">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('admin_login', next=request.args.get('next', '')) }}">
+      <div class="form-group">
+        <label class="form-label" for="adminUsername">Username</label>
+        <input id="adminUsername" type="text" name="username" class="form-control" autocomplete="username" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="adminPassword">Password</label>
+        <input id="adminPassword" type="password" name="password" class="form-control" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-navy btn-lg" style="width:100%;margin-top:6px;">Sign In to Dashboard</button>
+    </form>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:0.78rem;color:#64748b;">
+      Initial setup credentials are configured via <code>.env</code> (<code>ADMIN_USERNAME</code> / <code>ADMIN_PASSWORD</code>).
+      See <code>README.md</code> for first-time login and password-change instructions.
+    </div>
+  </div>
+{% endblock %}

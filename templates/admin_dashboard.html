@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — {{ project.brand_name }}{% endblock %}
+
+{% block extra_head %}
+  {% if metrics %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+    <div>
+      <span class="verify-kicker">Editorial &amp; ML Administration</span>
+      <h1 style="margin:4px 0 0;font-family:var(--font-serif);font-size:1.75rem;color:var(--navy-900);">Admin Dashboard</h1>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <span style="font-size:0.82rem;color:#64748b;">
+        Signed in as <strong>{{ admin_user }}</strong> · DB: <strong>{{ db_backend }}</strong>
+      </span>
+      <button type="button" class="btn btn-primary btn-sm" data-admin-refresh-feed="ALL">Refresh All RSS Feeds</button>
+      <a href="{{ url_for('admin_export_logs') }}" class="btn btn-outline btn-sm">Export Logs CSV</a>
+      <a href="{{ url_for('admin_backup_json') }}" class="btn btn-outline btn-sm">Backup JSON</a>
+      <form method="post" action="{{ url_for('admin_logout') }}" style="margin:0;">
+        <button type="submit" class="btn btn-danger-outline btn-sm">Logout</button>
+      </form>
+    </div>
+  </div>
+
+  {% if using_default_pw %}
+  <div class="notice-banner warn">
+    <span><strong>Security Notice:</strong> You are currently using the initial bootstrap admin password. Update it in the <strong>Settings &amp; NLP</strong> tab below.</span>
+  </div>
+  {% endif %}
+
+  <!-- Real KPI Cards (Live SQLite & Model Counts) -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Verifications</div>
+      <div class="kpi-value">{{ stats.total }}</div>
+      <div class="kpi-sub">{{ stats.text_checks }} text · {{ stats.url_checks }} URL checks</div>
+    </div>
+    <div class="kpi-card real">
+      <div class="kpi-label">Predicted REAL</div>
+      <div class="kpi-value">{{ stats.real }}</div>
+      <div class="kpi-sub">Logged in SQLite audit table</div>
+    </div>
+    <div class="kpi-card fake">
+      <div class="kpi-label">Predicted FAKE</div>
+      <div class="kpi-value">{{ stats.fake }}</div>
+      <div class="kpi-sub">Flagged for editorial review</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Live Feed Health</div>
+      <div class="kpi-value">{{ feed_summary.online }}/{{ feed_summary.total }}</div>
+      <div class="kpi-sub">{{ cached_count }} live articles cached · {{ feed_summary.offline }} offline</div>
+    </div>
+  </div>
+
+  <!-- Dashboard Tabs -->
+  <div class="admin-tabs" role="tablist">
+    <button type="button" class="admin-tab active" data-admin-tab="models">Model Comparison &amp; Metrics</button>
+    <button type="button" class="admin-tab" data-admin-tab="logs">Verification Logs ({{ logs | length }})</button>
+    <button type="button" class="admin-tab" data-admin-tab="feeds">RSS Feed Monitor ({{ feeds | length }})</button>
+    <button type="button" class="admin-tab" data-admin-tab="settings">NLP Inspector &amp; Settings</button>
+  </div>
+
+  <!-- TAB 1: MODEL COMPARISON -->
+  <div class="tab-pane active" data-tab-pane="models">
+    <div class="panel-card">
+      <div class="panel-head">
+        <h2>Accuracy Comparison of ML Models</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" id="reloadModelBtn" class="btn btn-outline btn-sm">Reload Model from Disk</button>
+          <span id="reloadModelMsg" style="font-size:0.78rem;color:#64748b;"></span>
+        </div>
+      </div>
+
+      {% if metrics %}
+      <p style="font-size:0.86rem;color:#475569;margin-top:0;">
+        Trained on <strong>{{ metrics.dataset_name }}</strong> ({{ metrics.generated_at }}) •
+        Total: <strong>{{ "{:,}".format(metrics.total_samples) }}</strong> samples
+        ({{ "{:,}".format(metrics.class_distribution.fake) }} FAKE / {{ "{:,}".format(metrics.class_distribution.real) }} REAL).
+        Active best model: <strong>{{ metrics.best_model }}</strong>.
+      </p>
+
+      <div class="chart-box" style="margin-bottom:22px;">
+        <canvas id="modelComparisonChart"></canvas>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom:22px;">
+        <table class="data-table">
+          <thead>
+            <tr><th>Classifier</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 Score</th><th>ROC-AUC</th></tr>
+          </thead>
+          <tbody>
+            {% for m in metrics.models %}
+            <tr>
+              <td><strong>{{ m.name }}</strong> {% if m.name == metrics.best_model %}<span class="status-pill online">Active</span>{% endif %}</td>
+              <td>{{ m.accuracy }}%</td>
+              <td>{{ m.precision }}%</td>
+              <td>{{ m.recall }}%</td>
+              <td><strong>{{ m.f1_score }}%</strong></td>
+              <td>{{ m.roc_auc ~ '%' if m.roc_auc is not none else 'N/A' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% set best = metrics.models[0] %}
+      <h3 style="font-family:var(--font-serif);font-size:1.05rem;color:var(--navy-900);margin:0 0 10px;">
+        Confusion Matrix — {{ best.name }} (Hold-out Test Set)
+      </h3>
+      <div class="cm-grid">
+        <div class="cm-cell good">
+          <strong>{{ best.confusion_matrix.tn }}</strong>
+          <span>True Negative (FAKE → FAKE)</span>
+        </div>
+        <div class="cm-cell err">
+          <strong>{{ best.confusion_matrix.fp }}</strong>
+          <span>False Positive (FAKE → REAL)</span>
+        </div>
+        <div class="cm-cell err">
+          <strong>{{ best.confusion_matrix.fn }}</strong>
+          <span>False Negative (REAL → FAKE)</span>
+        </div>
+        <div class="cm-cell good">
+          <strong>{{ best.confusion_matrix.tp }}</strong>
+          <span>True Positive (REAL → REAL)</span>
+        </div>
+      </div>
+      <script type="application/json" id="realMetricsJson">{{ metrics | tojson }}</script>
+      {% else %}
+      <p style="font-size:0.9rem;color:#475569;margin-top:0;">
+        No trained model benchmark file has been generated yet. Once trained on a real labeled dataset (such as Kaggle/ISOT <code>Fake.csv</code> &amp; <code>True.csv</code> inside <code>data/</code>), this tab displays the live accuracy bar chart, full precision/recall/F1 table, and confusion matrix.
+      </p>
+      <div class="table-wrap" style="margin-bottom:14px;">
+        <table class="data-table">
+          <thead>
+            <tr><th>Configured Classifier</th><th>Algorithm Family</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Logistic Regression</strong></td><td>Linear Probabilistic</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+            <tr><td><strong>Passive Aggressive Classifier</strong></td><td>Online Large-Margin (PA-I)</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+            <tr><td><strong>Linear SVM</strong></td><td>Support Vector Machine</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+            <tr><td><strong>Multinomial Naive Bayes</strong></td><td>Probabilistic Text Model</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+            <tr><td><strong>Random Forest</strong></td><td>Ensemble Decision Trees</td><td><span class="status-pill" style="background:#eff6ff;color:#1d4ed8;">Configured</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <details style="font-size:0.84rem;color:#475569;">
+        <summary style="cursor:pointer;font-weight:600;color:#1a56db;">Show Dataset Training Instructions (Admin)</summary>
+        <div style="margin-top:10px;">
+          <p style="margin:0 0 8px;">Place <code>Fake.csv</code> and <code>True.csv</code> in <code>data/</code>, run the command below, then click <strong>Reload Model from Disk</strong>:</p>
+          <pre class="code-box"># Windows:
+.venv\Scripts\python.exe train_model.py --isot data/
+
+# Linux / macOS:
+python train_model.py --isot data/</pre>
+        </div>
+      </details>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB 2: VERIFICATION LOGS -->
+  <div class="tab-pane" data-tab-pane="logs">
+    <div class="panel-card">
+      <div class="panel-head">
+        <h2>Verification Audit Logs</h2>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <input id="logSearchInput" type="text" class="form-control" style="width:220px;padding:6px 10px;" placeholder="Filter logs...">
+          <select id="logVerdictFilter" class="form-control" style="width:140px;padding:6px 10px;">
+            <option value="">All Verdicts</option>
+            <option value="REAL">REAL</option>
+            <option value="FAKE">FAKE</option>
+          </select>
+          {% if logs %}
+          <button type="button" class="btn btn-danger-outline btn-sm" data-clear-history>Clear All</button>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if logs %}
+      <div class="table-wrap">
+        <table id="verificationLogsTable" class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th><th>Title / URL</th><th>Type</th><th>Lang</th><th>Verdict</th>
+              <th>Claims</th><th>Timestamp</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in logs %}
+            <tr data-verdict="{{ row.verdict }}">
+              <td>{{ row.id }}</td>
+              <td>
+                <div style="font-weight:600;color:#0f172a;">{{ row.title or 'Untitled' }}</div>
+                {% if row.source_url %}
+                <a href="{{ row.source_url }}" target="_blank" rel="noopener noreferrer" style="font-size:0.75rem;color:#1a56db;">{{ row.source_url[:60] }}</a>
+                {% endif %}
+              </td>
+              <td>{{ row.input_type | upper }}</td>
+              <td>{{ row.language | upper }}</td>
+              <td>
+                <span class="status-pill {{ row.verdict | lower }}">
+                  {{ 'REAL NEWS' if row.verdict == 'REAL' else 'FAKE NEWS' }}
+                </span>
+              </td>
+              <td>{{ row.suspicious_count }}</td>
+              <td style="white-space:nowrap;font-size:0.78rem;">{{ row.created_at }}</td>
+              <td>
+                <button type="button" class="btn btn-danger-outline btn-sm" data-delete-log="{{ row.id }}">Delete</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p style="font-size:0.88rem;color:#64748b;margin:0;">No verification logs recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB 3: RSS FEED MONITOR -->
+  <div class="tab-pane" data-tab-pane="feeds">
+    <div class="panel-card">
+      <div class="panel-head">
+        <h2>Live Multilingual RSS Feed Monitor</h2>
+        <button type="button" class="btn btn-primary btn-sm" data-admin-refresh-feed="ALL">Test &amp; Refresh All Feeds</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Enabled</th><th>Publisher Feed</th><th>Lang</th><th>Category</th>
+              <th>Status</th><th>Items</th><th>Latency</th><th>Note / Error</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in feeds %}
+            <tr>
+              <td>
+                <input type="checkbox" data-toggle-feed="{{ f.feed_id }}" {% if f.enabled %}checked{% endif %} aria-label="Toggle {{ f.name }}">
+              </td>
+              <td>
+                <strong>{{ f.name }}</strong>
+                <div style="font-size:0.72rem;color:#64748b;word-break:break-all;">{{ f.url[:68] }}{% if f.url|length > 68 %}...{% endif %}</div>
+              </td>
+              <td>{{ f.language | upper }}</td>
+              <td>{{ f.category | capitalize }}</td>
+              <td><span class="status-pill {{ f.status }}">{{ f.status }}</span></td>
+              <td>{{ f.article_count }}</td>
+              <td>{{ f.latency_ms }} ms</td>
+              <td style="font-size:0.76rem;color:#64748b;">{{ f.error_message or 'OK' }}</td>
+              <td>
+                <button type="button" class="btn btn-outline btn-sm" data-admin-refresh-feed="{{ f.feed_id }}">Refresh</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: NLP INSPECTOR & SETTINGS -->
+  <div class="tab-pane" data-tab-pane="settings">
+    <div class="result-grid">
+      <div class="panel-card">
+        <div class="panel-head"><h3>Text Preprocessing Inspector</h3></div>
+        <form id="nlpInspectorForm">
+          <div class="form-group">
+            <label class="form-label">Input Text</label>
+            <textarea name="sample_text" class="form-control" style="min-height:110px;" placeholder="Paste any news snippet in English, Hindi, or Telugu..."></textarea>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <select name="sample_lang" class="form-control" style="width:160px;">
+              <option value="auto">Auto Detect</option>
+              <option value="en">English</option>
+              <option value="hi">Hindi</option>
+              <option value="te">Telugu</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Inspect Pipeline</button>
+          </div>
+        </form>
+        <div id="nlpInspectorResult" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head"><h3>Change Admin Password</h3></div>
+        <form id="changePasswordForm">
+          <div class="form-group">
+            <label class="form-label">Current Password</label>
+            <input type="password" name="current_password" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">New Password (min 8 chars)</label>
+            <input type="password" name="new_password" class="form-control" minlength="8" required>
+          </div>
+          <button type="submit" class="btn btn-navy btn-sm">Update Password</button>
+          <span id="changePasswordMsg" style="margin-left:10px;font-size:0.84rem;font-weight:600;"></span>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

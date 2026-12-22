@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Search News — {{ project.brand_name }}{% endblock %}
+
+{% block content %}
+  <div class="panel-card">
+    <div class="panel-head">
+      <h1 style="font-family:var(--font-serif);font-size:1.5rem;margin:0;color:var(--navy-900);">Search Live News Archive</h1>
+    </div>
+    <form action="{{ url_for('search_page') }}" method="get" style="display:grid;grid-template-columns:1fr 190px auto;gap:12px;">
+      <input type="text" name="q" value="{{ query }}" class="form-control"
+             placeholder="Enter keywords, topic, state, or publisher..." required>
+      <select name="category" class="form-control">
+        <option value="">All Sections</option>
+        {% for cat in categories %}
+        <option value="{{ cat.slug }}" {% if filter_cat == cat.slug %}selected{% endif %}>{{ cat.label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+  </div>
+
+  {% if query %}
+    <p style="font-size:0.9rem;color:#475569;margin-bottom:16px;">
+      Found <strong>{{ results | length }}</strong> matching article{{ '' if (results | length) == 1 else 's' }}
+      for "<strong>{{ query }}</strong>" in {{ languages[current_lang].name }} feeds.
+    </p>
+
+    {% if results %}
+    <div class="news-grid-3">
+      {% for item in results %}
+      {% set fb = url_for('static', filename='img/placeholders/' ~ item.category ~ '.svg') %}
+      <article class="news-card">
+        <a href="{{ url_for('article_detail', article_id=item.id) }}" class="news-card-media">
+          <img src="{{ item.image_url or fb }}" data-fallback="{{ fb }}" alt="{{ item.title }}" loading="lazy">
+        </a>
+        <div class="news-card-body">
+          <span class="cat-badge cat-{{ item.category }}" style="align-self:flex-start;">
+            {{ category_map[item.category].label if item.category in category_map else item.category }}
+          </span>
+          <h2 class="news-card-title"><a href="{{ url_for('article_detail', article_id=item.id) }}">{{ item.title }}</a></h2>
+          {% if item.summary %}
+          <p class="news-card-excerpt">{{ item.summary[:130] }}{% if item.summary|length > 130 %}...{% endif %}</p>
+          {% endif %}
+          <div class="article-meta">
+            <span class="article-source">{{ item.source_name }}</span>
+            <a href="{{ url_for('verify_page', url=item.link, title=item.title) }}" class="verify-chip-link">Verify</a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-feed-card">
+      <h3>No Matching Headlines Found</h3>
+      <p>Try broader keywords, switch to another language edition, or verify an external article URL directly in AI News Verification.</p>
+      <a href="{{ url_for('verify_page') }}" class="btn btn-purple btn-sm">Open AI Verification</a>
+    </div>
+    {% endif %}
+  {% endif %}
+{% endblock %}

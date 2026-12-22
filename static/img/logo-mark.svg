@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="The Bharat Emblem">
+  <rect x="2" y="2" width="60" height="60" rx="8" fill="#0c1e35"/>
+  <rect x="6" y="6" width="52" height="52" rx="5" fill="none" stroke="#1a56db" stroke-width="1.5" stroke-opacity="0.7"/>
+  <line x1="16" y1="18" x2="48" y2="18" stroke="#ffffff" stroke-width="2.5"/>
+  <line x1="16" y1="47" x2="48" y2="47" stroke="#60a5fa" stroke-width="2"/>
+  <text x="32" y="40" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="25" font-weight="700" fill="#ffffff" letter-spacing="-0.5">TB</text>
+</svg>

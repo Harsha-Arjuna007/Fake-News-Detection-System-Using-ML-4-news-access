@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <rect width="800" height="450" fill="#edf4ef"/>
+  <rect x="0" y="0" width="800" height="6" fill="#15803d"/>
+  <g fill="none" stroke="#c8d9ce" stroke-width="1.5">
+    <line x1="60" y1="120" x2="740" y2="120"/>
+    <line x1="60" y1="330" x2="740" y2="330"/>
+  </g>
+  <rect x="325" y="158" width="150" height="36" rx="4" fill="#15803d"/>
+  <text x="400" y="182" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff" letter-spacing="2">SPORTS</text>
+  <text x="400" y="236" text-anchor="middle" font-family="Georgia, serif" font-size="28" font-weight="700" fill="#1e293b">The Bharat</text>
+  <text x="400" y="268" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" fill="#64748b">Sports Desk • Source Photo Not Provided in Feed</text>
+</svg>

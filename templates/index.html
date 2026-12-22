@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}{{ project.brand_name }} — Indian Digital News &amp; AI News Detection{% endblock %}
+
+{% block content %}
+
+  {# Honest RSS Feed Status Notice when feeds are offline/unreachable #}
+  {% if not data.health.any_online %}
+  <div class="notice-banner warn">
+    <div>
+      <strong>Live News Feeds Unavailable:</strong>
+      None of the {{ data.health.total }} configured {{ languages[current_lang].name }} RSS feeds could be reached right now
+      (network offline, timeout, or publisher restriction). In line with our editorial policy, no invented headlines are shown.
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" data-refresh-feeds data-lang="{{ current_lang }}">Retry Live Feeds</button>
+  </div>
+  {% endif %}
+
+  <!-- Prominent Integrated Feature: AI NEWS DETECTION (Clean Focused Homepage) -->
+  <section id="ai-news-verification" class="section-block" aria-label="AI News Detection" style="margin-bottom:12px;">
+    <div class="verify-section" data-verifier-widget>
+      <div class="verify-head">
+        <div>
+          <span class="verify-kicker" data-i18n="verify_kicker">Machine Learning News Verification Desk</span>
+          <h1 class="verify-title" data-i18n="verify_heading">AI NEWS DETECTION</h1>
+          <p class="verify-subtitle" data-i18n="verify_sub">
+            Paste a news article or enter a public news URL to predict REAL NEWS or FAKE NEWS, review key points, inspect suspicious claims, and translate into English, Hindi, or Telugu.
+          </p>
+        </div>
+        <div class="authorized-sources-box" aria-label="Authorized News Sources">
+          <div class="authorized-sources-label">Authorized News Sources (Only These 4)</div>
+          <div class="authorized-sources-list">
+            {% for src in authorized_sources %}
+            <a href="{{ src.url }}" target="_blank" rel="noopener noreferrer" class="auth-source-pill auth-{{ src.id }}">
+              <span class="auth-source-name">{{ src.name }}</span>
+              <span class="auth-source-lang">{{ src.lang_name }}</span>
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="detection-feature-strip">
+        <span class="detection-pill">REAL NEWS / FAKE NEWS Verdict</span>
+        <span class="detection-pill">Important News Points</span>
+        <span class="detection-pill">Complete Short Summary</span>
+        <span class="detection-pill">Suspicious Claims</span>
+        <span class="detection-pill">Fact-Checking Evidence</span>
+        <span class="detection-pill">EN · हिन्दी · తెలుగు Translations</span>
+      </div>
+
+      <div class="verify-tabs" role="tablist">
+        <button type="button" class="verify-tab active" data-verify-tab="text" data-i18n="tab_paste">Paste News Article</button>
+        <button type="button" class="verify-tab" data-verify-tab="url" data-i18n="tab_url">Enter News URL</button>
+      </div>
+
+      <form data-verify-form>
+        <div class="form-grid-row">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" data-i18n="label_headline">Headline (Optional)</label>
+            <input type="text" name="title" class="form-control" placeholder="Enter article headline for better context...">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" data-i18n="label_language">Article Language</label>
+            <select name="language" class="form-control">
+              <option value="en" {% if current_lang == 'en' %}selected{% endif %}>English</option>
+              <option value="hi" {% if current_lang == 'hi' %}selected{% endif %}>हिन्दी (Hindi)</option>
+              <option value="te" {% if current_lang == 'te' %}selected{% endif %}>తెలుగు (Telugu)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" data-pane="text">
+          <label class="form-label" data-i18n="label_article_text">News Article Text</label>
+          <textarea name="text" class="form-control" placeholder="Paste the full news article, viral message, or report here in English, Hindi, or Telugu..."></textarea>
+        </div>
+
+        <div class="form-group hidden" data-pane="url">
+          <label class="form-label" data-i18n="label_article_url">Public News Article URL</label>
+          <input type="url" name="url" class="form-control" placeholder="https://www.thehindu.com/news/...">
+          <span class="verify-helper">The portal safely fetches the article text and checks the domain against recognized Indian &amp; global newsrooms.</span>
+        </div>
+
+        <div class="notice-banner error hidden" data-error-box style="margin-bottom:12px;"></div>
+
+        <div class="verify-actions">
+          <div class="verify-actions-left">
+            <button type="submit" class="btn btn-purple btn-lg" data-submit-btn data-i18n="btn_check_news">CHECK NEWS</button>
+            <button type="button" class="btn btn-outline" data-clear-btn data-i18n="btn_clear">Clear</button>
+          </div>
+          <a href="{{ url_for('verify_page') }}" style="font-size:0.84rem;color:#5b46c4;font-weight:600;">Open Full Verification Studio →</a>
+        </div>
+      </form>
+
+      <div data-result-host></div>
+    </div>
+  </section>
+
+  <!-- Direct Quick-Access Strip for All 4 Core Project Features -->
+  <section class="section-block" aria-label="Core ML features" style="margin-top:22px;margin-bottom:8px;">
+    <div class="features-grid-4">
+      <a href="{{ url_for('project_page') }}#nlp-inspector" class="feature-card" style="display:block;border-top:3px solid #1a56db;">
+        <div class="feature-num">01</div>
+        <h3 data-i18n="feat_1_title">Text Preprocessing</h3>
+        <p>HTML/URL cleaning, lowercasing, script-aware tokenization &amp; stopword filtering (EN / HI / TE).</p>
+        <div style="margin-top:10px;font-size:0.8rem;font-weight:700;color:#1a56db;">Open Inspector →</div>
+      </a>
+      <a href="{{ url_for('verify_page') }}" class="feature-card" style="display:block;border-top:3px solid #5b46c4;">
+        <div class="feature-num" style="color:#5b46c4;">02</div>
+        <h3 data-i18n="feat_2_title">News Classification</h3>
+        <p>Predict REAL NEWS or FAKE NEWS with confidence score, summary, key points &amp; flagged claims.</p>
+        <div style="margin-top:10px;font-size:0.8rem;font-weight:700;color:#5b46c4;">Open Classifier →</div>
+      </a>
+      <a href="{{ url_for('statistics_page') }}#model-comparison" class="feature-card" style="display:block;border-top:3px solid #0e7490;">
+        <div class="feature-num" style="color:#0e7490;">03</div>
+        <h3 data-i18n="feat_3_title">Accuracy Comparison of Models</h3>
+        <p>Benchmarks 5 scikit-learn models with real accuracy, precision, recall, F1 &amp; confusion matrix.</p>
+        <div style="margin-top:10px;font-size:0.8rem;font-weight:700;color:#0e7490;">View Comparison →</div>
+      </a>
+      <a href="{{ url_for('admin_dashboard') }}" class="feature-card" style="display:block;border-top:3px solid #0c1e35;">
+        <div class="feature-num" style="color:#0c1e35;">04</div>
+        <h3 data-i18n="feat_4_title">Admin Dashboard</h3>
+        <p>Manage verification logs, RSS feed health, model reload, CSV/JSON backups &amp; password settings.</p>
+        <div style="margin-top:10px;font-size:0.8rem;font-weight:700;color:#0c1e35;">Open Dashboard →</div>
+      </a>
+    </div>
+  </section>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/verify.js') }}"></script>
+{% endblock %}

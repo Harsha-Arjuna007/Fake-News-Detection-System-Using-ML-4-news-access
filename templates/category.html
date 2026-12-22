@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{% if cat_meta %}{{ cat_meta.label }} News{% else %}Not Found{% endif %} — {{ project.brand_name }}{% endblock %}
+
+{% block content %}
+  {% if error %}
+  <div class="empty-feed-card" style="padding:52px 24px;">
+    <h1 style="font-family:var(--font-serif);color:var(--navy-900);margin:0 0 8px;">{{ error }}</h1>
+    <p>Return to the homepage or browse one of our active news sections.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">Back to Homepage</a>
+  </div>
+  {% else %}
+  <div class="section-header">
+    <h1 class="section-title">
+      <span class="section-accent" style="background:{{ cat_meta.color }};"></span>
+      <span>
+        {% if current_lang == 'hi' %}{{ cat_meta.label_hi }}{% elif current_lang == 'te' %}{{ cat_meta.label_te }}{% else %}{{ cat_meta.label }}{% endif %}
+      </span>
+    </h1>
+    <button type="button" class="btn btn-outline btn-sm" data-refresh-feeds data-lang="{{ current_lang }}">Refresh Live Feeds</button>
+  </div>
+
+  {% if articles %}
+  <div class="news-grid-3">
+    {% for item in articles %}
+    {% set fb = url_for('static', filename='img/placeholders/' ~ item.category ~ '.svg') %}
+    <article class="news-card">
+      <a href="{{ url_for('article_detail', article_id=item.id) }}" class="news-card-media">
+        <img src="{{ item.image_url or fb }}" data-fallback="{{ fb }}" alt="{{ item.title }}" loading="lazy">
+      </a>
+      <div class="news-card-body">
+        <span class="cat-badge cat-{{ item.category }}" style="align-self:flex-start;">
+          {{ category_map[item.category].label if item.category in category_map else item.category }}
+        </span>
+        <h2 class="news-card-title">
+          <a href="{{ url_for('article_detail', article_id=item.id) }}">{{ item.title }}</a>
+        </h2>
+        {% if item.summary %}
+        <p class="news-card-excerpt">{{ item.summary }}</p>
+        {% endif %}
+        <div class="article-meta">
+          <span><span class="article-source">{{ item.source_name }}</span> · {{ item.published_at }}</span>
+          <a href="{{ url_for('verify_page', url=item.link, title=item.title) }}" class="verify-chip-link">Verify</a>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-feed-card">
+    <h3>No Live {{ cat_meta.label }} Articles Currently Available</h3>
+    <p>
+      The configured {{ languages[current_lang].name }} RSS feeds for this section returned no items or are currently unreachable.
+      Try refreshing or checking another language edition.
+    </p>
+    <button type="button" class="btn btn-primary btn-sm" data-refresh-feeds data-lang="{{ current_lang }}">Retry Feeds</button>
+  </div>
+  {% endif %}
+
+  {% if cat_feeds %}
+  <div class="panel-card" style="margin-top:28px;">
+    <div class="panel-head">
+      <h3>Connected RSS Sources — {{ cat_meta.label }} ({{ languages[current_lang].name }})</h3>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Publisher Feed</th><th>Status</th><th>Articles</th><th>Last Checked</th></tr>
+        </thead>
+        <tbody>
+          {% for f in cat_feeds %}
+          <tr>
+            <td><strong>{{ f.name }}</strong></td>
+            <td><span class="status-pill {{ f.status }}">{{ f.status }}</span></td>
+            <td>{{ f.article_count }}</td>
+            <td>{{ f.last_checked }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+{% endblock %}
